@@ -1,0 +1,86 @@
+﻿@page "/products"
+@rendermode InteractiveServer
+
+@using Microsoft.EntityFrameworkCore
+@using StockManagement.Data
+@using StockManagement.Models
+
+@inject ApplicationDbContext Db
+@inject NavigationManager Navigation
+
+<h3>Products</h3>
+
+<button class="btn btn-primary mb-3" @onclick="AddProduct">Add Product</button>
+
+@if (products == null)
+{
+    <p>Loading products...</p>
+}
+else if (products.Count == 0)
+{
+    <p>No products have been added yet.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var product in products)
+            {
+                <tr>
+                    <td>@product.Name</td>
+                    <td>@product.Category</td>
+                    <td>@product.Price.ToString("N2")</td>
+                    <td>@product.Quantity</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" @onclick="() => DeleteProduct(product.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<StockManagement.Models.Product>? products;
+
+    protected override async Task OnInitializedAsync()
+    {
+        products = await Db.Products
+            .AsNoTracking()
+            .OrderBy(p => p.Name)
+            .ToListAsync();
+    }
+
+    private void AddProduct()
+    {
+        Navigation.NavigateTo("/products/add");
+    }
+
+    private async Task DeleteProduct(int id)
+    {
+        var product = await Db.Products.FindAsync(id);
+
+        if (product is null)
+        {
+            return;
+        }
+
+        Db.Products.Remove(product);
+        await Db.SaveChangesAsync();
+
+        products = await Db.Products
+            .AsNoTracking()
+            .OrderBy(p => p.Name)
+            .ToListAsync();
+    }
+}
